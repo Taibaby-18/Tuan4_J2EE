@@ -1,100 +1,70 @@
 package com.NgoTanTai.Tuan4.controller;
 
 import com.NgoTanTai.Tuan4.model.Product;
-import com.NgoTanTai.Tuan4.service.ProductService;
-import jakarta.validation.Valid;
+import com.NgoTanTai.Tuan4.repository.CategoryRepository;
+import com.NgoTanTai.Tuan4.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 @RequestMapping("/products")
 public class ProductController {
-    @Autowired private ProductService productService;
-    // Tạm thời khởi tạo nhanh CategoryService nếu bạn chưa có
-    private final String[] categories = {"Điện thoại", "Laptop"};
 
-    @GetMapping("")
-    public String index(Model model) {
-        model.addAttribute("listproduct", productService.getAll());
-        return "product/products";
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    // Hiển thị danh sách sản phẩm
+    @GetMapping
+    public String listProducts(Model model) {
+        model.addAttribute("products", productRepository.findAll());
+        return "products/list";
     }
 
+    // Hiển thị form thêm mới
     @GetMapping("/create")
-    public String create(Model model) {
+    public String showCreateForm(Model model) {
         model.addAttribute("product", new Product());
-        model.addAttribute("categories", categories);
-        return "product/create";
+        // Truyền danh sách category để làm dropdown menu
+        model.addAttribute("categories", categoryRepository.findAll());
+        return "products/create";
     }
 
+    // Lưu sản phẩm mới
     @PostMapping("/create")
-    public String save(@Valid @ModelAttribute("product") Product product,
-                       BindingResult result,
-                       @RequestParam("imageProduct") MultipartFile imageProduct,
-                       Model model) {
-        if (result.hasErrors()) {
-            model.addAttribute("categories", categories);
-            return "product/create";
-        }
-
-        // --- THÊM ĐOẠN NÀY ĐỂ GÁN TÊN DANH MỤC ---
-        if (product.getCategory() != null) {
-            // Nếu ID = 1 thì set tên là Điện thoại, ngược lại là Laptop
-            // (Làm tạm cách này vì bạn chưa có Database thật)
-            String name = product.getCategory().getId() == 1 ? "Điện thoại" : "Laptop";
-            product.getCategory().setName(name);
-        }
-        // ------------------------------------------
-
-        productService.updateImage(product, imageProduct);
-        productService.add(product);
+    public String saveProduct(@ModelAttribute("product") Product product) {
+        productRepository.save(product);
         return "redirect:/products";
     }
-    // 1. Hiển thị form sửa sản phẩm (GET)
+
+    // Hiển thị form sửa sản phẩm
     @GetMapping("/edit/{id}")
-    public String edit(@PathVariable("id") int id, Model model) {
-        Product product = productService.get(id);
-        if (product == null) {
-            return "redirect:/products"; // Nếu không tìm thấy thì quay về danh sách
-        }
+    public String showEditForm(@PathVariable("id") Integer id, Model model) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid product Id:" + id));
         model.addAttribute("product", product);
-        model.addAttribute("categories", categories);
-        return "product/edit"; // Trả về file edit.html
+        model.addAttribute("categories", categoryRepository.findAll());
+        return "products/edit";
     }
 
-    // 2. Xử lý lưu dữ liệu sửa (POST)
-    @PostMapping("/edit")
-    public String edit(@Valid @ModelAttribute("product") Product editProduct,
-                       BindingResult result,
-                       @RequestParam("imageProduct") MultipartFile imageProduct,
-                       Model model) {
-        if (result.hasErrors()) {
-            model.addAttribute("categories", categories);
-            return "product/edit";
-        }
-
-        // --- BỔ SUNG ĐOẠN NÀY ĐỂ FIX LỖI MẤT TÊN DANH MỤC KHI EDIT ---
-        if (editProduct.getCategory() != null) {
-            String name = editProduct.getCategory().getId() == 1 ? "Điện thoại" : "Laptop";
-            editProduct.getCategory().setName(name);
-        }
-        // -----------------------------------------------------------
-
-        if (imageProduct != null && !imageProduct.isEmpty()) {
-            productService.updateImage(editProduct, imageProduct);
-        }
-
-        productService.edit(editProduct);
+    // Cập nhật sản phẩm
+    @PostMapping("/edit/{id}")
+    public String updateProduct(@PathVariable("id") Integer id, @ModelAttribute("product") Product product) {
+        product.setId(id); // Đảm bảo đúng ID để JPA thực hiện lệnh UPDATE thay vì INSERT
+        productRepository.save(product);
         return "redirect:/products";
     }
 
-    // 3. Xử lý xóa sản phẩm
+    // Xóa sản phẩm
     @GetMapping("/delete/{id}")
-    public String delete(@PathVariable("id") int id) {
-        productService.delete(id);
+    public String deleteProduct(@PathVariable("id") Integer id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid product Id:" + id));
+        productRepository.delete(product);
         return "redirect:/products";
     }
 }

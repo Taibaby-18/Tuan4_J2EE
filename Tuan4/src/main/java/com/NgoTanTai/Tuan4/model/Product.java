@@ -1,32 +1,24 @@
 package com.NgoTanTai.Tuan4.model;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.validator.constraints.Length;
+import jakarta.persistence.*;
+import lombok.*;
 
-@Getter
-@Setter
+@Entity
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Table(name = "product")
 public class Product {
-    private int id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
 
-    @NotBlank(message = "Tên sản phẩm không được để trống")
     private String name;
-
-    @Length(max = 200, message = "Tên hình ảnh không quá 200 kí tự")
     private String image;
+    private Long price;
 
-    @NotNull(message = "Giá sản phẩm không được để trống")
-    @Min(value = 1, message = "Giá sản phẩm không được nhỏ hơn 1")
-    @Max(value = 9999999, message = "Giá sản phẩm không được lớn hơn 9,999,999")
-    private long price;
-
+    // Quan hệ Nhiều-1 với Category (Khóa ngoại category_id)
+    @ManyToOne
+    @JoinColumn(name = "category_id")
     private Category category;
 }
