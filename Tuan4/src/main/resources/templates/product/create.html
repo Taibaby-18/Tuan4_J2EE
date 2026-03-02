@@ -26,7 +26,7 @@
 
         <div class="mb-3">
             <label class="form-label">Category</label>
-            <select th:field="*{category}" class="form-select" required>
+            <select name="categoryId" class="form-select" required>
                 <option value="">-- Select Category --</option>
                 <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"></option>
             </select>
